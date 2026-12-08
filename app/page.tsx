@@ -6,9 +6,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/context/AuthContext";
 import LaphingGuideSection from "@/components/LaphingGuideSection";
+import { ShoppingBag, Sparkles, ArrowRight, Gift } from "lucide-react";
 
 export default function Home() {
-  const { openAuthModal } = useAuth();
+  const { user, userData, openAuthModal, openReferModal } = useAuth();
+  const discountAvailable = userData?.discountAvailable || 20;
+  const firstName = (userData?.name || user?.displayName || "").trim().split(" ")[0];
 
   return (
     <div className="relative min-h-screen w-full bg-[#741117] font-sans text-white flex flex-col select-none overflow-x-hidden">
@@ -35,6 +38,44 @@ export default function Home() {
 
       {/* ================= CALLOUT BANNER ================= */}
       <section className="relative w-full bg-[#6B1319] select-none border-t border-black/10">
+        {user && (
+          <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-10 md:px-16 lg:px-20 pt-5 sm:pt-7">
+            <div className="bg-[#FFF5DB] text-[#741117] border-2 border-[#FFDE59] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[0_12px_30px_rgba(0,0,0,0.3)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 bg-[#81191B] text-[#FFDE59] font-inter font-black text-[10px] sm:text-[11px] uppercase tracking-widest px-3 py-1 rounded-full">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>VIP Preorder Unlocked • {discountAvailable}% OFF</span>
+                </div>
+                <h3 className="font-inter font-black text-[#81191B] text-[18px] sm:text-[22px] md:text-[24px] leading-tight uppercase tracking-tight">
+                  {firstName ? `${firstName}, Your` : "Your"} Preorder Is Ready!
+                </h3>
+                <p className="font-inter text-[#741117]/85 text-[12px] sm:text-[14px] font-medium">
+                  Your {discountAvailable}% launch discount is active and applies automatically at checkout.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
+                <Link
+                  href="/checkout"
+                  className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 bg-[#81191B] hover:bg-[#681315] text-[#FFDE59] font-inter font-black text-[13px] sm:text-[15px] uppercase tracking-wider px-6 py-3 rounded-full shadow-md transition-all duration-200 hover:scale-[1.03] active:scale-[0.98]"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Preorder Now</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={openReferModal}
+                  className="inline-flex items-center justify-center gap-1.5 bg-[#FFDE59] hover:bg-[#FFE58A] text-[#81191B] font-inter font-bold text-[12px] sm:text-[13px] px-4 py-3 rounded-full border border-[#81191B]/20 transition-all cursor-pointer active:scale-95"
+                >
+                  <Gift className="w-4 h-4" />
+                  <span>+10% Refer</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-10 md:px-16 lg:px-20 py-6 sm:py-8 md:py-10 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
           
           {/* Headline & Subline Container */}
@@ -55,13 +96,23 @@ export default function Home() {
           </div>
 
           {/* Action Button */}
-          <button
-            onClick={() => openAuthModal("signup")}
-            type="button"
-            className="w-auto shrink-0 inline-flex items-center justify-center bg-[#FFDE59] hover:bg-[#FFE58A] text-[#741117] font-inter font-bold text-[14px] sm:text-[18px] tracking-wide px-7 sm:px-10 py-3 sm:py-4 rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.25)] hover:shadow-[0_6px_20px_rgba(255,222,89,0.35)] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] text-center cursor-pointer"
-          >
-            Join the waitlist
-          </button>
+          {user ? (
+            <Link
+              href="/checkout"
+              className="w-auto shrink-0 inline-flex items-center justify-center gap-2 bg-[#FFDE59] hover:bg-[#FFE58A] text-[#741117] font-inter font-bold text-[14px] sm:text-[18px] tracking-wide px-7 sm:px-10 py-3 sm:py-4 rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.25)] hover:shadow-[0_6px_20px_rgba(255,222,89,0.35)] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] text-center cursor-pointer"
+            >
+              <span>Preorder Now</span>
+              <span className="text-[18px] sm:text-[20px] font-bold leading-none">&rarr;</span>
+            </Link>
+          ) : (
+            <button
+              onClick={() => openAuthModal("signup")}
+              type="button"
+              className="w-auto shrink-0 inline-flex items-center justify-center bg-[#FFDE59] hover:bg-[#FFE58A] text-[#741117] font-inter font-bold text-[14px] sm:text-[18px] tracking-wide px-7 sm:px-10 py-3 sm:py-4 rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.25)] hover:shadow-[0_6px_20px_rgba(255,222,89,0.35)] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] text-center cursor-pointer"
+            >
+              Join the waitlist
+            </button>
+          )}
         </div>
       </section>
 
@@ -692,29 +743,41 @@ export default function Home() {
 
             {/* Main Headline */}
             <h2 className="font-inter font-bold text-white text-[34px] xl:text-[42px] 2xl:text-[48px] leading-[1.08] tracking-tight block mb-5 xl:mb-6">
-              Get on the List (it’s free)
+              {user ? "You’re on the List!" : "Get on the List (it’s free)"}
             </h2>
 
             {/* Tier 1: 20% OFF */}
             <div className="mb-4 xl:mb-5">
               <span className="font-inter font-black text-[#FFDE6E] text-[56px] xl:text-[70px] 2xl:text-[78px] leading-none tracking-tight block mb-1 xl:mb-1.5">
-                20% OFF
+                {user ? `${discountAvailable}% OFF` : "20% OFF"}
               </span>
               <p className="font-inter font-medium text-white text-[15px] xl:text-[17px] 2xl:text-[18px] block">
-                Join the waitlist, save when you pre-order
+                {user
+                  ? "Your launch discount is unlocked — preorder now"
+                  : "Join the waitlist, save when you pre-order"}
               </p>
             </div>
 
             {/* CTA Button */}
             <div className="mb-4 xl:mb-5">
-              <button
-                onClick={() => openAuthModal("signup")}
-                type="button"
-                className="inline-flex items-center gap-2.5 bg-[#FFDE6E] hover:bg-[#FFE58A] text-[#81191B] font-inter font-black text-[13px] xl:text-[15px] tracking-wide uppercase px-7 xl:px-8 py-3 xl:py-3.5 rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-              >
-                <span>JOIN THE WAITLIST</span>
-                <span className="text-[17px] xl:text-[19px] font-bold leading-none">&rarr;</span>
-              </button>
+              {user ? (
+                <Link
+                  href="/checkout"
+                  className="inline-flex items-center gap-2.5 bg-[#FFDE6E] hover:bg-[#FFE58A] text-[#81191B] font-inter font-black text-[13px] xl:text-[15px] tracking-wide uppercase px-7 xl:px-8 py-3 xl:py-3.5 rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <span>PREORDER NOW</span>
+                  <span className="text-[17px] xl:text-[19px] font-bold leading-none">&rarr;</span>
+                </Link>
+              ) : (
+                <button
+                  onClick={() => openAuthModal("signup")}
+                  type="button"
+                  className="inline-flex items-center gap-2.5 bg-[#FFDE6E] hover:bg-[#FFE58A] text-[#81191B] font-inter font-black text-[13px] xl:text-[15px] tracking-wide uppercase px-7 xl:px-8 py-3 xl:py-3.5 rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <span>JOIN THE WAITLIST</span>
+                  <span className="text-[17px] xl:text-[19px] font-bold leading-none">&rarr;</span>
+                </button>
+              )}
             </div>
 
             {/* Offer Subtext & Divider Line */}
@@ -795,7 +858,7 @@ export default function Home() {
               YOUR NEXT CRAVING STARTS HERE
             </span>
             <h2 className="font-inter font-bold text-white text-[26px] xs:text-[32px] sm:text-[40px] leading-[1.1] tracking-tight block">
-              Get on the List (it’s free)
+              {user ? "You’re on the List!" : "Get on the List (it’s free)"}
             </h2>
           </div>
 
@@ -830,22 +893,34 @@ export default function Home() {
             {/* 20% OFF */}
             <div className="mb-3.5 sm:mb-5">
               <span className="font-inter font-black text-[#FFDE6E] text-[44px] xs:text-[52px] sm:text-[64px] leading-none tracking-tight block mb-1">
-                20% OFF
+                {user ? `${discountAvailable}% OFF` : "20% OFF"}
               </span>
               <p className="font-inter font-medium text-white text-[14px] xs:text-[15px] sm:text-[17px] block">
-                Join the waitlist, save when you pre-order
+                {user
+                  ? "Your launch discount is unlocked — preorder now"
+                  : "Join the waitlist, save when you pre-order"}
               </p>
             </div>
 
             {/* CTA Button */}
-            <button
-              onClick={() => openAuthModal("signup")}
-              type="button"
-              className="w-full max-w-[280px] justify-center inline-flex items-center gap-2 bg-[#FFDE6E] hover:bg-[#FFE58A] text-[#81191B] font-inter font-black text-[13px] xs:text-[14px] tracking-wide uppercase px-6 py-3 rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:scale-105 active:scale-95 transition-all duration-200 mb-3.5 sm:mb-5 cursor-pointer"
-            >
-              <span>JOIN THE WAITLIST</span>
-              <span className="text-[17px] font-bold leading-none">&rarr;</span>
-            </button>
+            {user ? (
+              <Link
+                href="/checkout"
+                className="w-full max-w-[280px] justify-center inline-flex items-center gap-2 bg-[#FFDE6E] hover:bg-[#FFE58A] text-[#81191B] font-inter font-black text-[13px] xs:text-[14px] tracking-wide uppercase px-6 py-3 rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:scale-105 active:scale-95 transition-all duration-200 mb-3.5 sm:mb-5 cursor-pointer"
+              >
+                <span>PREORDER NOW</span>
+                <span className="text-[17px] font-bold leading-none">&rarr;</span>
+              </Link>
+            ) : (
+              <button
+                onClick={() => openAuthModal("signup")}
+                type="button"
+                className="w-full max-w-[280px] justify-center inline-flex items-center gap-2 bg-[#FFDE6E] hover:bg-[#FFE58A] text-[#81191B] font-inter font-black text-[13px] xs:text-[14px] tracking-wide uppercase px-6 py-3 rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] hover:scale-105 active:scale-95 transition-all duration-200 mb-3.5 sm:mb-5 cursor-pointer"
+              >
+                <span>JOIN THE WAITLIST</span>
+                <span className="text-[17px] font-bold leading-none">&rarr;</span>
+              </button>
+            )}
 
             {/* Offer Subtext & Divider Line */}
             <div className="w-full max-w-[300px] sm:max-w-[340px] mb-3.5 sm:mb-5">

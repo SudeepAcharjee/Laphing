@@ -13,6 +13,15 @@
  * - Sign-off: "Warm regards,\nDe Laphing Team" across all emails
  */
 
+export function escapeHtml(str: string): string {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export const BRAND_LOGO_URL =
   process.env.NEXT_PUBLIC_SITE_URL
     ? `${process.env.NEXT_PUBLIC_SITE_URL}/logo-footer.svg`
@@ -222,11 +231,13 @@ export function getWelcomeEmailHtml({
   discountPercent?: number;
 }): { subject: string; html: string; text: string } {
   const firstName = name?.trim() ? name.trim().split(" ")[0] : "Friend";
+  const safeFirstName = escapeHtml(firstName);
+  const safeReferralCode = referralCode ? escapeHtml(referralCode.toUpperCase()) : "";
   const subject = `Welcome to De Laphing Co.! Here is your ${discountPercent}% OFF 🎉`;
 
   const bodyHtml = `
     <p style="margin: 0 0 14px 0; font-size: 16px; color: #2D1416;">
-      Hey <strong>${firstName}</strong>,
+      Hey <strong>${safeFirstName}</strong>,
     </p>
     <p style="margin: 0 0 16px 0; color: #4A2628;">
       You're officially on the VIP list at <strong>De Laphing Co.</strong>! We're bringing the authentic street-style Tibetan cold laphing of Majnu Ka Tilla straight to your kitchen — complete with our signature fiery garlic chilli oil, soy nuggets, and crunchy Wai Wai noodles.
@@ -259,7 +270,7 @@ export function getWelcomeEmailHtml({
       <div style="background-color: #FFFFFF; border: 2px dashed #741117; border-radius: 12px; padding: 12px 16px; text-align: center;">
         <span style="font-size: 11px; color: #856769; text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">Your Referral Code:</span>
         <div style="font-size: 22px; font-weight: 900; color: #741117; letter-spacing: 2px; margin-top: 3px;">
-          ${referralCode.toUpperCase()}
+          ${safeReferralCode}
         </div>
       </div>
     </div>
@@ -371,6 +382,7 @@ export function getOrderConfirmationEmailHtml({
   orderId,
   customerName,
   totalAmount,
+  deliveryCharge,
   quantity = 1,
   productName = "Laphing Signature Pack",
   paymentId,
@@ -379,19 +391,24 @@ export function getOrderConfirmationEmailHtml({
   orderId: string;
   customerName?: string;
   totalAmount?: number;
+  deliveryCharge?: number;
   quantity?: number;
   productName?: string;
   paymentId?: string;
   address?: string;
 }): { subject: string; html: string; text: string } {
-  const shortId = orderId ? orderId.slice(0, 8).toUpperCase() : "";
+  const shortId = escapeHtml(orderId ? orderId.slice(0, 8).toUpperCase() : "");
   const firstName = customerName?.trim() ? customerName.trim().split(" ")[0] : "Friend";
+  const safeFirstName = escapeHtml(firstName);
+  const safeProductName = escapeHtml(productName);
+  const safePaymentId = paymentId ? escapeHtml(paymentId) : "";
+  const safeAddress = address ? escapeHtml(address) : "";
   const subject = `Order Confirmed! #${shortId} - De Laphing Co. 🎉`;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://delaphingcompany.com";
 
   const bodyHtml = `
     <p style="margin: 0 0 14px 0; font-size: 16px; color: #2D1416;">
-      Hey <strong>${firstName}</strong>,
+      Hey <strong>${safeFirstName}</strong>,
     </p>
     <p style="margin: 0 0 16px 0; color: #4A2628;">
       Thank you for your order with <strong>De Laphing Co.</strong>! We have received your payment and our kitchen team is handcrafting your authentic Tibetan cold laphing kit with fresh artisanal chilli oil and savory soy chunks.
@@ -416,24 +433,33 @@ export function getOrderConfirmationEmailHtml({
           <td align="right" style="padding: 6px 0; font-weight: 800; color: #741117; font-family: monospace; font-size: 14px;">#${shortId}</td>
         </tr>
         ${
-          paymentId
+          safePaymentId
             ? `
         <tr>
           <td style="padding: 6px 0; color: #7A5B5D; font-weight: 600;">Payment Reference:</td>
-          <td align="right" style="padding: 6px 0; font-weight: 700; color: #741117; font-family: monospace; font-size: 12px;">${paymentId}</td>
+          <td align="right" style="padding: 6px 0; font-weight: 700; color: #741117; font-family: monospace; font-size: 12px;">${safePaymentId}</td>
         </tr>`
             : ""
         }
         <tr>
           <td style="padding: 6px 0; color: #7A5B5D; font-weight: 600;">Items:</td>
-          <td align="right" style="padding: 6px 0; font-weight: 800; color: #2D1416;">${quantity}x ${productName}</td>
+          <td align="right" style="padding: 6px 0; font-weight: 800; color: #2D1416;">${quantity}x ${safeProductName}</td>
         </tr>
         ${
-          address
+          typeof deliveryCharge === "number" && deliveryCharge > 0
+            ? `
+        <tr>
+          <td style="padding: 6px 0; color: #7A5B5D; font-weight: 600;">Delivery Charges:</td>
+          <td align="right" style="padding: 6px 0; font-weight: 700; color: #2D1416;">₹${deliveryCharge}</td>
+        </tr>`
+            : ""
+        }
+        ${
+          safeAddress
             ? `
         <tr>
           <td style="padding: 6px 0; color: #7A5B5D; font-weight: 600; vertical-align: top;">Delivery Address:</td>
-          <td align="right" style="padding: 6px 0; font-weight: 600; color: #2D1416; max-width: 250px;">${address}</td>
+          <td align="right" style="padding: 6px 0; font-weight: 600; color: #2D1416; max-width: 250px;">${safeAddress}</td>
         </tr>`
             : ""
         }
@@ -471,7 +497,7 @@ export function getOrderConfirmationEmailHtml({
     },
   });
 
-  const text = `Order Confirmed! #${shortId}\n\nHey ${firstName},\n\nThank you for ordering with De Laphing Co.! We have received your payment of ₹${totalAmount || 0}.\n\nOrder ID: #${shortId}\nItems: ${quantity}x ${productName}\nDelivery Address: ${address || "On file"}\n\nTrack your order: ${siteUrl}/dashboard\n\nWarm regards,\nDe Laphing Team`;
+  const text = `Order Confirmed! #${shortId}\n\nHey ${firstName},\n\nThank you for ordering with De Laphing Co.! We have received your payment of ₹${totalAmount || 0}.\n\nOrder ID: #${shortId}\nItems: ${quantity}x ${productName}${typeof deliveryCharge === "number" && deliveryCharge > 0 ? `\nDelivery Charges: ₹${deliveryCharge}` : ""}\nDelivery Address: ${address || "On file"}\n\nTrack your order: ${siteUrl}/dashboard\n\nWarm regards,\nDe Laphing Team`;
 
   return { subject, html, text };
 }
@@ -488,14 +514,16 @@ export function getOrderStatusEmailHtml({
   customerName?: string;
   newStatus: string;
 }): { subject: string; html: string; text: string } {
-  const shortId = orderId ? orderId.slice(0, 8).toUpperCase() : "";
+  const shortId = escapeHtml(orderId ? orderId.slice(0, 8).toUpperCase() : "");
   const firstName = customerName?.trim() ? customerName.trim().split(" ")[0] : "Customer";
+  const safeFirstName = escapeHtml(firstName);
+  const safeStatus = escapeHtml(newStatus);
   const subject = `Order #${shortId} Update: ${newStatus} - De Laphing Co.`;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://delaphingcompany.com";
 
   const bodyHtml = `
     <p style="margin: 0 0 14px 0; font-size: 16px; color: #2D1416;">
-      Hey <strong>${firstName}</strong>,
+      Hey <strong>${safeFirstName}</strong>,
     </p>
     <p style="margin: 0 0 16px 0; color: #4A2628;">
       Great news! There is a live status update regarding your authentic Tibetan cold laphing order <strong>#${shortId}</strong>.
@@ -507,7 +535,7 @@ export function getOrderStatusEmailHtml({
         CURRENT STATUS
       </div>
       <div style="color: #741117; font-size: 32px; font-weight: 900; line-height: 1.2; margin: 8px 0 4px 0;">
-        ${newStatus}
+        ${safeStatus}
       </div>
       <div style="color: #520C11; font-size: 13px; font-weight: 700;">
         Order #${shortId} • Pack of 3 Cold Laphing Servings

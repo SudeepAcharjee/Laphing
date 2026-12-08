@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import {
+  escapeHtml,
   renderMasterEmail,
   getWelcomeEmailHtml,
   getOrderConfirmationEmailHtml,
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
       orderId,
       newStatus,
       totalAmount,
+      deliveryCharge,
       quantity,
       productName,
       paymentId,
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
         orderId: orderId || "",
         customerName: name || "",
         totalAmount,
+        deliveryCharge,
         quantity,
         productName,
         paymentId,
@@ -83,10 +86,10 @@ export async function POST(request: Request) {
     } else if (!finalHtml && (reqSubject || finalText)) {
       // Default fallback: wrap plain text in master brand email layout
       finalHtml = renderMasterEmail({
-        headline: finalSubject || "Message from de Laphing co.",
-        bodyHtml: `<div style="white-space: pre-wrap; font-size: 15px; line-height: 1.7; color: #3A2022;">${
+        headline: escapeHtml(finalSubject || "Message from de Laphing co."),
+        bodyHtml: `<div style="white-space: pre-wrap; font-size: 15px; line-height: 1.7; color: #3A2022;">${escapeHtml(
           finalText || ""
-        }</div>`,
+        )}</div>`,
       });
     }
 

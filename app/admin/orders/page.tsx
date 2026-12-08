@@ -52,6 +52,7 @@ interface Order {
   basePrice?: number;
   discountPercent?: number;
   discountApplied?: number;
+  deliveryCharge?: number;
   totalAmount: number;
   status: string;
   createdAt: any;
@@ -702,6 +703,13 @@ export default function AdminOrdersPage() {
                       <div className="flex justify-between items-center text-emerald-400">
                         <span>Discount Applied:</span>
                         <span>-₹{selectedOrder.discountApplied}</span>
+                      </div>
+                    ) : null}
+
+                    {selectedOrder.deliveryCharge ? (
+                      <div className="flex justify-between items-center text-yellow-100">
+                        <span>Delivery Charges:</span>
+                        <span>₹{selectedOrder.deliveryCharge}</span>
                       </div>
                     ) : null}
 

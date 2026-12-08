@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isReferModalOpen, setIsReferModalOpen] = useState(false);
 
   const fetchUserData = async (uid: string) => {
+    if (!db) return;
     try {
       const userDoc = await getDoc(doc(db, "users", uid));
       if (userDoc.exists()) {
@@ -57,6 +58,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
@@ -92,14 +98,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await signOut(auth);
+    if (auth) {
+      await signOut(auth);
+    }
     setUser(null);
     setUserData(null);
   };
 
   const refreshUserData = async () => {
-    if (user) {
-      await fetchUserData(user.uid);
+    if (!auth) return;
+    const targetUser = auth.currentUser || user;
+    if (targetUser) {
+      setUser(targetUser);
+      await fetchUserData(targetUser.uid);
     }
   };
 

@@ -90,6 +90,7 @@ interface OrderSuccessData {
   paymentId: string;
   customerName: string;
   email: string;
+  deliveryCharge: number;
   totalAmount: number;
   quantity: number;
   productName: string;
@@ -104,13 +105,14 @@ interface OutsideDelhiSuccessData {
   city: string;
   state: string;
   address: string;
+  deliveryCharge: number;
   totalAmount: number;
   quantity: number;
   productName: string;
 }
 
 export default function CheckoutPage() {
-  const { openAuthModal } = useAuth();
+  const { user: authUser, userData, openAuthModal } = useAuth();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [userName, setUserName] = useState("");
@@ -147,14 +149,25 @@ export default function CheckoutPage() {
     formData.state?.trim().toLowerCase().includes("delhi");
 
   // Pricing calculations
+  const activeUser = user || authUser;
+  const activeUserName = userData?.name || userName || "";
+  const activeDiscountPercent = activeUser
+    ? Number(userData?.discountAvailable ?? (discountPercent || 20))
+    : 0;
+
   const unitPrice = productDetails.price;
   const basePrice = unitPrice * quantity;
-  const discountAmount = Math.floor((basePrice * discountPercent) / 100);
-  const finalTotal = Math.max(0, basePrice - discountAmount);
+  const discountAmount = Math.floor((basePrice * activeDiscountPercent) / 100);
+  const deliveryCharge = 35;
+  const finalTotal = Math.max(0, basePrice - discountAmount) + deliveryCharge;
 
   // 1. Fetch live product details from Firestore settings
   useEffect(() => {
     const fetchProduct = async () => {
+      if (!db) {
+        setLoading(false);
+        return;
+      }
       try {
         const docRef = doc(db, "settings", "product");
         const docSnap = await getDoc(docRef);
@@ -180,6 +193,7 @@ export default function CheckoutPage() {
 
   // 2. Fetch logged in user and details
   useEffect(() => {
+    if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
@@ -211,6 +225,10 @@ export default function CheckoutPage() {
         } catch (err) {
           console.error("Error fetching user data", err);
         }
+      } else {
+        setUser(null);
+        setDiscountPercent(0);
+        setUserName("");
       }
     });
 
@@ -298,7 +316,7 @@ export default function CheckoutPage() {
 
             // 5. Store completed order in Firestore
             const orderPayload = {
-              userId: user?.uid || null,
+              userId: activeUser?.uid || null,
               customerDetails: {
                 name: formData.name.trim(),
                 email: emailToUse.toLowerCase(),
@@ -319,8 +337,9 @@ export default function CheckoutPage() {
               quantity: quantity,
               unitPrice: unitPrice,
               basePrice: basePrice,
-              discountPercent: discountPercent,
+              discountPercent: activeDiscountPercent,
               discountApplied: discountAmount,
+              deliveryCharge: deliveryCharge,
               totalAmount: finalTotal,
               status: "Processing",
               razorpayOrderId: paymentResponse.razorpay_order_id,
@@ -329,12 +348,15 @@ export default function CheckoutPage() {
               createdAt: new Date(),
             };
 
+            if (!db) {
+              throw new Error("Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* keys to .env.local.");
+            }
             const docRef = await addDoc(collection(db, "orders"), orderPayload);
 
             // 6. Update user profile if authenticated
-            if (user?.uid) {
+            if (activeUser?.uid) {
               try {
-                await updateDoc(doc(db, "users", user.uid), {
+                await updateDoc(doc(db, "users", activeUser.uid), {
                   phone: formData.phone.trim(),
                   address: `${formData.address.trim()}, ${formData.city.trim()}, ${formData.state.trim()} - ${formData.pincode.trim()}`,
                 });
@@ -354,6 +376,7 @@ export default function CheckoutPage() {
                   orderId: docRef.id,
                   name: formData.name.trim(),
                   totalAmount: finalTotal,
+                  deliveryCharge: deliveryCharge,
                   quantity: quantity,
                   productName: productDetails.name,
                   paymentId: paymentResponse.razorpay_payment_id,
@@ -370,6 +393,7 @@ export default function CheckoutPage() {
               paymentId: paymentResponse.razorpay_payment_id,
               customerName: formData.name.trim(),
               email: emailToUse.toLowerCase(),
+              deliveryCharge: deliveryCharge,
               totalAmount: finalTotal,
               quantity: quantity,
               productName: productDetails.name,
@@ -414,7 +438,7 @@ export default function CheckoutPage() {
 
     try {
       const orderPayload = {
-        userId: user?.uid || null,
+        userId: activeUser?.uid || null,
         customerDetails: {
           name: formData.name.trim(),
           email: emailToUse.toLowerCase(),
@@ -435,8 +459,9 @@ export default function CheckoutPage() {
         quantity: quantity,
         unitPrice: unitPrice,
         basePrice: basePrice,
-        discountPercent: discountPercent,
+        discountPercent: activeDiscountPercent,
         discountApplied: discountAmount,
+        deliveryCharge: deliveryCharge,
         totalAmount: finalTotal,
         status: "Order Request (Outside Delhi)",
         razorpayOrderId: "OUTSIDE_DELHI_REQUEST",
@@ -445,13 +470,17 @@ export default function CheckoutPage() {
         createdAt: new Date(),
       };
 
+      if (!db) {
+        throw new Error("Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* keys to .env.local.");
+      }
+
       // 1. Save to orders collection so it is visible in Admin Orders and User Dashboard
       const docRef = await addDoc(collection(db, "orders"), orderPayload);
 
       // 2. Also record in preorder_leads for waitlist tracking
       try {
         await addDoc(collection(db, "preorder_leads"), {
-          name: formData.name.trim() || userName || "Laphing Customer",
+          name: formData.name.trim() || activeUserName || "Laphing Customer",
           email: emailToUse.toLowerCase(),
           phone: formData.phone.trim(),
           address: formData.address.trim(),
@@ -482,9 +511,9 @@ export default function CheckoutPage() {
       }
 
       // 4. Update user profile if authenticated
-      if (user?.uid) {
+      if (activeUser?.uid) {
         try {
-          await updateDoc(doc(db, "users", user.uid), {
+          await updateDoc(doc(db, "users", activeUser.uid), {
             phone: formData.phone.trim(),
             address: `${formData.address.trim()}, ${formData.city.trim()}, ${formData.state.trim()} - ${formData.pincode.trim()}`,
           });
@@ -519,6 +548,7 @@ export default function CheckoutPage() {
         city: formData.city.trim(),
         state: formData.state.trim(),
         address: `${formData.address.trim()}, ${formData.city.trim()}, ${formData.state.trim()} - ${formData.pincode.trim()}`,
+        deliveryCharge: deliveryCharge,
         totalAmount: finalTotal,
         quantity,
         productName: productDetails.name,
@@ -549,7 +579,7 @@ export default function CheckoutPage() {
       setFormError("Please enter a valid 10-digit phone number for delivery.");
       return;
     }
-    const emailToUse = (formData.email || user?.email || "").trim();
+    const emailToUse = (formData.email || activeUser?.email || "").trim();
     if (!emailToUse || !emailToUse.includes("@")) {
       setFormError("Please enter a valid email address for your order confirmation.");
       return;
@@ -592,7 +622,7 @@ export default function CheckoutPage() {
       setFormError("Please enter a valid 10-digit phone number for delivery.");
       return;
     }
-    const emailToUse = (formData.email || user?.email || "").trim();
+    const emailToUse = (formData.email || activeUser?.email || "").trim();
     if (!emailToUse || !emailToUse.includes("@")) {
       setFormError("Please enter a valid email address for your order confirmation.");
       return;
@@ -629,7 +659,7 @@ export default function CheckoutPage() {
 
       // 2. Store in Firestore orders collection
       const orderPayload = {
-        userId: user?.uid || null,
+        userId: activeUser?.uid || null,
         customerDetails: {
           name: formData.name.trim(),
           email: emailToUse.toLowerCase(),
@@ -650,8 +680,9 @@ export default function CheckoutPage() {
         quantity: quantity,
         unitPrice: unitPrice,
         basePrice: basePrice,
-        discountPercent: discountPercent,
+        discountPercent: activeDiscountPercent,
         discountApplied: discountAmount,
+        deliveryCharge: deliveryCharge,
         totalAmount: finalTotal,
         status: isDelhi ? "Processing" : "Order Request (Outside Delhi)",
         razorpayOrderId: mockOrderId,
@@ -659,12 +690,16 @@ export default function CheckoutPage() {
         createdAt: new Date(),
       };
 
+      if (!db) {
+        throw new Error("Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* keys to .env.local.");
+      }
+
       const docRef = await addDoc(collection(db, "orders"), orderPayload);
 
       // 3. Update user profile if authenticated
-      if (user?.uid) {
+      if (activeUser?.uid) {
         try {
-          await updateDoc(doc(db, "users", user.uid), {
+          await updateDoc(doc(db, "users", activeUser.uid), {
             phone: formData.phone.trim(),
             address: `${formData.address.trim()}, ${formData.city.trim()}, ${formData.state.trim()} - ${formData.pincode.trim()}`,
           });
@@ -684,6 +719,7 @@ export default function CheckoutPage() {
             orderId: docRef.id,
             name: formData.name.trim(),
             totalAmount: finalTotal,
+            deliveryCharge: deliveryCharge,
             quantity: quantity,
             productName: productDetails.name,
             paymentId: mockPaymentId,
@@ -700,6 +736,7 @@ export default function CheckoutPage() {
         paymentId: mockPaymentId,
         customerName: formData.name.trim(),
         email: emailToUse.toLowerCase(),
+        deliveryCharge: deliveryCharge,
         totalAmount: finalTotal,
         quantity: quantity,
         productName: productDetails.name,
@@ -758,6 +795,12 @@ export default function CheckoutPage() {
                 <span className="text-white/60">Items Requested</span>
                 <span className="font-bold text-white">
                   {outsideDelhiSuccess.quantity}x {outsideDelhiSuccess.productName}
+                </span>
+              </div>
+              <div className="flex justify-between items-center pb-3 border-b border-[#81191B]/60">
+                <span className="text-white/60">Delivery Charges</span>
+                <span className="font-bold text-white">
+                  ₹{outsideDelhiSuccess.deliveryCharge}
                 </span>
               </div>
               <div className="flex justify-between items-center pb-3 border-b border-[#81191B]/60">
@@ -856,6 +899,12 @@ export default function CheckoutPage() {
                   {orderSuccess.address}
                 </span>
               </div>
+              <div className="flex justify-between items-center pb-3 border-b border-[#81191B]/60">
+                <span className="text-white/60">Delivery Charges</span>
+                <span className="font-bold text-white">
+                  ₹{orderSuccess.deliveryCharge}
+                </span>
+              </div>
               <div className="flex justify-between items-center pt-1 text-base">
                 <span className="font-bold text-white">Total Paid</span>
                 <span className="font-black text-[#FFDE59] text-2xl">
@@ -921,7 +970,7 @@ export default function CheckoutPage() {
                 Shipping & Delivery
               </h1>
 
-              {!user && (
+              {!activeUser && (
                 <div className="mt-3 bg-[#520C11] border border-[#FFDE59]/20 rounded-xl p-3 text-[13px] text-white/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <span>Have a referral code or registered account?</span>
                   <button
@@ -1273,11 +1322,11 @@ export default function CheckoutPage() {
                 <span className="text-white font-medium">₹{basePrice}</span>
               </div>
 
-              {discountPercent > 0 ? (
+              {activeDiscountPercent > 0 ? (
                 <div className="flex justify-between items-center bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-3 py-1.5 rounded-xl text-[13px] font-bold">
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-                    Launch Discount ({discountPercent}%)
+                    Launch Discount ({activeDiscountPercent}%)
                   </span>
                   <span>-₹{discountAmount}</span>
                 </div>
@@ -1295,8 +1344,8 @@ export default function CheckoutPage() {
               )}
 
               <div className="flex justify-between text-white/75 text-[14px]">
-                <span>Delivery</span>
-                <span className="text-white font-medium">₹0</span>
+                <span>Delivery Charges</span>
+                <span className="text-white font-medium">₹{deliveryCharge}</span>
               </div>
             </div>
 

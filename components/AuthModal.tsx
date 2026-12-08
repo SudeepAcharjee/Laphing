@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
@@ -19,7 +20,7 @@ import {
   updateDoc,
   increment,
 } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import {
   User,
@@ -31,6 +32,9 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
+  Sparkles,
+  ShoppingBag,
 } from "lucide-react";
 
 export default function AuthModal() {
@@ -55,6 +59,8 @@ export default function AuthModal() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [signupCompleted, setSignupCompleted] = useState(false);
+  const [unlockedDiscount, setUnlockedDiscount] = useState(20);
 
   // Sync mode with context
   useEffect(() => {
@@ -63,6 +69,7 @@ export default function AuthModal() {
     }
     setError("");
     setSuccess("");
+    setSignupCompleted(false);
   }, [authModalMode, isAuthModalOpen]);
 
   // Read ref from URL if available & check auth param
@@ -115,6 +122,12 @@ export default function AuthModal() {
     setError("");
     setSuccess("");
 
+    if (!isFirebaseConfigured || !auth || !db) {
+      setError("Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* keys to .env.local.");
+      setLoading(false);
+      return;
+    }
+
     if (!formData.name.trim()) {
       setError("Please enter your name.");
       setLoading(false);
@@ -132,7 +145,8 @@ export default function AuthModal() {
         if (settingsSnap.exists()) {
           const s = settingsSnap.data();
           if (s.preLaunchDiscount) preLaunchDiscount = Number(s.preLaunchDiscount);
-          if (s.referDiscount) referDiscount = Number(s.referDiscount);
+          const rd = s.referralDiscount ?? s.referDiscount;
+          if (rd !== undefined) referDiscount = Number(rd);
           if (s.maxReferrals) maxReferrals = Number(s.maxReferrals);
         }
       } catch (settingsErr) {
@@ -244,11 +258,9 @@ export default function AuthModal() {
       }
 
       await refreshUserData();
+      setUnlockedDiscount(preLaunchDiscount || 20);
       setSuccess("You're on the list! Welcome to de Laphing co.");
-
-      setTimeout(() => {
-        closeAuthModal();
-      }, 1200);
+      setSignupCompleted(true);
     } catch (err: any) {
       console.error("Signup error:", err);
       if (err.code === "auth/email-already-in-use") {
@@ -268,6 +280,12 @@ export default function AuthModal() {
     setLoading(true);
     setError("");
     setSuccess("");
+
+    if (!isFirebaseConfigured || !auth) {
+      setError("Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* keys to .env.local.");
+      setLoading(false);
+      return;
+    }
 
     try {
       await signInWithEmailAndPassword(
@@ -312,6 +330,9 @@ export default function AuthModal() {
       if (res.ok && data.success) {
         setSuccess("Password reset email sent! Please check your inbox and click 'View Link'.");
       } else if (data.fallbackToClient) {
+        if (!isFirebaseConfigured || !auth) {
+          throw new Error("Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* keys to .env.local.");
+        }
         // Fallback to client-side Firebase Auth if Admin SDK credentials are not configured
         const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
         await sendPasswordResetEmail(auth, targetEmail, {
@@ -350,7 +371,7 @@ export default function AuthModal() {
         </button>
 
         {/* Back Button for Forgot Password */}
-        {mode === "forgot" && (
+        {!signupCompleted && mode === "forgot" && (
           <button
             onClick={() => {
               setMode("login");
@@ -365,6 +386,59 @@ export default function AuthModal() {
           </button>
         )}
 
+        {signupCompleted ? (
+          <div className="text-center space-y-5 py-2">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#81191B] text-[#FFDE59] flex items-center justify-center shadow-lg">
+              <Sparkles className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-2">
+              <span className="inline-block bg-[#81191B] text-[#FFDE59] font-inter font-black text-[11px] sm:text-[12px] uppercase tracking-widest px-3.5 py-1 rounded-full shadow-sm">
+                VIP Access Unlocked • {unlockedDiscount}% OFF
+              </span>
+
+              <h3 className="font-bebas text-3xl sm:text-4xl text-[#81191B] tracking-wide uppercase leading-none">
+                Preorder Your Pack Now!
+              </h3>
+
+              <p className="font-inter text-[13px] sm:text-[14px] text-[#741117] font-medium leading-relaxed">
+                Welcome, <strong className="font-bold">{formData.name.trim() || "Friend"}</strong>! You&apos;re on the VIP list. Your{" "}
+                <strong className="font-bold">{unlockedDiscount}% OFF</strong> discount is unlocked and applies automatically at checkout.
+              </p>
+            </div>
+
+            <div className="bg-white/80 border-2 border-[#81191B]/20 rounded-2xl p-4 text-left space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#81191B] uppercase tracking-wider">
+                <span>Launch Perks Active</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              </div>
+              <p className="text-xs text-[#741117]/90 font-medium leading-snug">
+                Fresh Majnu Ka Tilla style cold Laphing pack (3 servings) ready in 5 minutes.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <Link
+                href="/checkout"
+                onClick={closeAuthModal}
+                className="w-full bg-[#81191B] hover:bg-[#681315] text-[#FFDE59] font-inter font-black text-[15px] tracking-wider uppercase py-3.5 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Preorder Now</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={closeAuthModal}
+                className="w-full bg-transparent hover:bg-[#81191B]/10 text-[#81191B] font-inter font-bold text-xs uppercase tracking-wider py-2.5 rounded-xl transition-colors cursor-pointer"
+              >
+                Continue Browsing
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Header Badge */}
         <div className="text-center mb-6">
           <span className="inline-block bg-[#81191B] text-[#FFDE59] font-inter font-black text-[11px] sm:text-[12px] uppercase tracking-widest px-3 py-1 rounded-full mb-3 shadow-sm">
@@ -605,6 +679,8 @@ export default function AuthModal() {
             </p>
           )}
         </div>
+          </>
+        )}
 
       </div>
     </div>

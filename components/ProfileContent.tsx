@@ -46,6 +46,11 @@ export default function ProfileContent() {
   });
 
   useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      router.push("/?auth=login");
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) {
         router.push("/?auth=login");
