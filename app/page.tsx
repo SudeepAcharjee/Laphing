@@ -6,12 +6,10 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/context/AuthContext";
 import LaphingGuideSection from "@/components/LaphingGuideSection";
-import { ShoppingBag, Sparkles, ArrowRight, Gift } from "lucide-react";
 
 export default function Home() {
-  const { user, userData, openAuthModal, openReferModal } = useAuth();
+  const { user, userData, openAuthModal } = useAuth();
   const discountAvailable = userData?.discountAvailable || 20;
-  const firstName = (userData?.name || user?.displayName || "").trim().split(" ")[0];
 
   return (
     <div className="relative min-h-screen w-full bg-[#741117] font-sans text-white flex flex-col select-none overflow-x-hidden">
@@ -38,44 +36,6 @@ export default function Home() {
 
       {/* ================= CALLOUT BANNER ================= */}
       <section className="relative w-full bg-[#6B1319] select-none border-t border-black/10">
-        {user && (
-          <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-10 md:px-16 lg:px-20 pt-5 sm:pt-7">
-            <div className="bg-[#FFF5DB] text-[#741117] border-2 border-[#FFDE59] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[0_12px_30px_rgba(0,0,0,0.3)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 bg-[#81191B] text-[#FFDE59] font-inter font-black text-[10px] sm:text-[11px] uppercase tracking-widest px-3 py-1 rounded-full">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>VIP Preorder Unlocked • {discountAvailable}% OFF</span>
-                </div>
-                <h3 className="font-inter font-black text-[#81191B] text-[18px] sm:text-[22px] md:text-[24px] leading-tight uppercase tracking-tight">
-                  {firstName ? `${firstName}, Your` : "Your"} Preorder Is Ready!
-                </h3>
-                <p className="font-inter text-[#741117]/85 text-[12px] sm:text-[14px] font-medium">
-                  Your {discountAvailable}% launch discount is active and applies automatically at checkout.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
-                <Link
-                  href="/checkout"
-                  className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 bg-[#81191B] hover:bg-[#681315] text-[#FFDE59] font-inter font-black text-[13px] sm:text-[15px] uppercase tracking-wider px-6 py-3 rounded-full shadow-md transition-all duration-200 hover:scale-[1.03] active:scale-[0.98]"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Preorder Now</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={openReferModal}
-                  className="inline-flex items-center justify-center gap-1.5 bg-[#FFDE59] hover:bg-[#FFE58A] text-[#81191B] font-inter font-bold text-[12px] sm:text-[13px] px-4 py-3 rounded-full border border-[#81191B]/20 transition-all cursor-pointer active:scale-95"
-                >
-                  <Gift className="w-4 h-4" />
-                  <span>+10% Refer</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-10 md:px-16 lg:px-20 py-6 sm:py-8 md:py-10 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
           
           {/* Headline & Subline Container */}
